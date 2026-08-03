@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><radialGradient id="bg"><stop stop-color="#17371f"/><stop offset="1" stop-color="#050b07"/></radialGradient></defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg)" stroke="#65ff80" stroke-width="2"/>
+  <text x="32" y="35" fill="#a8ffb0" font-family="Consolas,monospace" font-size="19" font-weight="700" text-anchor="middle">34.5</text>
+  <text x="32" y="47" fill="#65ff80" font-family="Arial,sans-serif" font-size="7" letter-spacing="1" text-anchor="middle">COOLANT</text>
+</svg>

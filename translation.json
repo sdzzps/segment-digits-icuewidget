@@ -1,0 +1,38 @@
+{
+  "en": {
+    "translation": {
+      "Segment Digits": "Segment Digits",
+      "Main Sensor": "Main Sensor",
+      "Bottom Left Sensor": "Bottom Left Sensor",
+      "Bottom Right Sensor": "Bottom Right Sensor",
+      "Labels": "Labels",
+      "Main Title": "Main Title",
+      "Bottom Left Title": "Bottom Left Title",
+      "Bottom Right Title": "Bottom Right Title",
+      "Text Color": "Text Color",
+      "Accent Color": "Accent Color",
+      "Background Color": "Background Color",
+      "Sensors": "Sensors",
+      "Display": "Display",
+      "Choose the main, bottom-left, and bottom-right sensors.": "Choose the main, bottom-left, and bottom-right sensors."
+    }
+  },
+  "zh_CN": {
+    "translation": {
+      "Segment Digits": "Segment Digits",
+      "Main Sensor": "主显示传感器",
+      "Bottom Left Sensor": "底部左侧传感器",
+      "Bottom Right Sensor": "底部右侧传感器",
+      "Labels": "标题",
+      "Main Title": "主显示标题",
+      "Bottom Left Title": "底部左侧标题",
+      "Bottom Right Title": "底部右侧标题",
+      "Text Color": "文字颜色",
+      "Accent Color": "强调色",
+      "Background Color": "背景颜色",
+      "Sensors": "传感器",
+      "Display": "显示",
+      "Choose the main, bottom-left, and bottom-right sensors.": "请选择主显示、底部左侧和底部右侧传感器。"
+    }
+  }
+}

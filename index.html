@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tr('Segment Digits')</title>
+  <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+  <meta name="x-icue-widget-preview" content="preview.png" />
+
+  <meta name="x-icue-property" content="mainSensorId" data-label="tr('Main Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('temperature')" />
+  <meta name="x-icue-property" content="bottomLeftSensorId" data-label="tr('Bottom Left Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('fan')" />
+  <meta name="x-icue-property" content="bottomRightSensorId" data-label="tr('Bottom Right Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('pump', 'cpu-pump')" />
+  <meta name="x-icue-property" content="mainTitle" data-label="tr('Main Title')" data-type="textfield" data-default="'COOLANT'" />
+  <meta name="x-icue-property" content="bottomLeftTitle" data-label="tr('Bottom Left Title')" data-type="textfield" data-default="'FAN'" />
+  <meta name="x-icue-property" content="bottomRightTitle" data-label="tr('Bottom Right Title')" data-type="textfield" data-default="'PUMP'" />
+  <meta name="x-icue-property" content="textColor" data-label="tr('Text Color')" data-type="color" data-default="'#a8ffb0'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent Color')" data-type="color" data-default="'#65ff80'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background Color')" data-type="color" data-default="'#050b07'" />
+
+  <script type="application/json" id="x-icue-groups">
+  [
+    {
+      "title": "tr('Sensors')",
+      "properties": ["mainSensorId", "bottomLeftSensorId", "bottomRightSensorId"],
+      "info": "tr('Choose the main, bottom-left, and bottom-right sensors.')"
+    },
+    {
+      "title": "tr('Labels')",
+      "properties": ["mainTitle", "bottomLeftTitle", "bottomRightTitle"]
+    },    {
+      "title": "tr('Display')",
+      "properties": ["textColor", "accentColor", "backgroundColor"]
+    }
+  ]
+  </script>
+
+  <script src="common/plugins/IcueWidgetApiWrapper.js"></script>
+  <script src="common/plugins/SimpleSensorApiWrapper.js"></script>
+
+  <style>
+    :root {
+      --u: 1vmin;
+      --text: #a8ffb0;
+      --accent: #65ff80;
+      --background: #050b07;
+      --digit-w: calc(var(--u) * 17.5);
+      --digit-h: calc(var(--u) * 28);
+      --digit-gap: calc(var(--u) * 2.3);
+      --seg: calc(var(--u) * 2.4);
+      --tip: calc(var(--u) * 1.2);
+      --label: calc(var(--u) * 3.1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    body { color: var(--text); font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; }
+
+    .screen {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      padding: calc(var(--u) * 17) calc(var(--u) * 9) calc(var(--u) * 6);
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%),
+        radial-gradient(circle, color-mix(in srgb, var(--background) 86%, white), var(--background) 66%, #000 100%);
+    }
+
+    .screen::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--u) * 2.8);
+      z-index: 2;
+      border: calc(var(--u) * .5) solid color-mix(in srgb, var(--accent) 44%, transparent);
+      border-radius: 50%;
+      box-shadow: inset 0 0 calc(var(--u) * 4) color-mix(in srgb, var(--accent) 10%, transparent), 0 0 calc(var(--u) * 2.5) color-mix(in srgb, var(--accent) 14%, transparent);
+      pointer-events: none;
+    }
+
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0, rgba(255,255,255,.018) calc(var(--u) * .2), transparent calc(var(--u) * .2), transparent calc(var(--u) * .8));
+      pointer-events: none;
+    }
+
+
+    .main-label { width: 86%; overflow: hidden; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: calc(var(--u) * 5.5); font-weight: 700; letter-spacing: calc(var(--u) * 1.45); line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .hero { display: flex; width: 100%; height: calc(var(--u) * 37); margin-top: calc(var(--u) * 2); align-items: center; justify-content: center; gap: calc(var(--u) * 2.2); }
+    .seven { display: flex; align-items: center; justify-content: center; gap: var(--digit-gap); }
+    #mainDigits.is-compact { --digit-w: calc(var(--u) * 13.2); --digit-h: calc(var(--u) * 21.1); --digit-gap: calc(var(--u) * 1.5); --seg: calc(var(--u) * 1.75); --tip: calc(var(--u) * .85); }
+    #mainDigits.is-tight { --digit-w: calc(var(--u) * 10.7); --digit-h: calc(var(--u) * 17.1); --digit-gap: calc(var(--u) * 1.1); --seg: calc(var(--u) * 1.45); --tip: calc(var(--u) * .7); }
+    #mainDigits.is-compact + .temp-unit { margin-bottom: calc(var(--u) * 1.5); font-size: calc(var(--u) * 5); }
+    #mainDigits.is-tight + .temp-unit { margin-bottom: calc(var(--u) * 1.1); font-size: calc(var(--u) * 4.4); }
+    #mainDigits.is-compact .decimal, #mainDigits.is-tight .decimal { width: calc(var(--u) * 2); height: calc(var(--u) * 2); margin-right: calc(var(--u) * -.4); margin-left: calc(var(--u) * -.7); }
+    .digit { position: relative; width: var(--digit-w); height: var(--digit-h); flex: 0 0 var(--digit-w); }
+    .segment { position: absolute; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .segment.on { background: var(--text); filter: drop-shadow(0 0 calc(var(--u) * 1.1) color-mix(in srgb, var(--text) 75%, transparent)); }
+
+    .segment.a, .segment.g, .segment.d {
+      left: var(--seg);
+      width: calc(100% - var(--seg) * 2);
+      height: var(--seg);
+      clip-path: polygon(var(--tip) 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, var(--tip) 100%, 0 50%);
+    }
+    .segment.a { top: 0; }
+    .segment.g { top: calc(50% - var(--seg) / 2); }
+    .segment.d { bottom: 0; }
+
+    .segment.b, .segment.c, .segment.e, .segment.f {
+      width: var(--seg);
+      height: calc(50% - var(--seg) * 1.15);
+      clip-path: polygon(50% 0, 100% var(--tip), 100% calc(100% - var(--tip)), 50% 100%, 0 calc(100% - var(--tip)), 0 var(--tip));
+    }
+    .segment.b { top: calc(var(--seg) * .65); right: 0; }
+    .segment.c { right: 0; bottom: calc(var(--seg) * .65); }
+    .segment.e { left: 0; bottom: calc(var(--seg) * .65); }
+    .segment.f { top: calc(var(--seg) * .65); left: 0; }
+
+    .decimal { width: calc(var(--u) * 3.1); height: calc(var(--u) * 3.1); margin: 0 calc(var(--u) * -.9) calc(var(--u) * .7) calc(var(--u) * -1.3); align-self: flex-end; border-radius: 50%; background: var(--text); box-shadow: 0 0 calc(var(--u) * 1.2) var(--text); }
+    .temp-unit { align-self: flex-end; margin-bottom: calc(var(--u) * 2.1); color: var(--accent); font-size: calc(var(--u) * 7.8); font-weight: 700; line-height: 1; text-shadow: 0 0 calc(var(--u) * 1.3) color-mix(in srgb, var(--accent) 55%, transparent); }
+    .stats { display: flex; width: 82%; margin-top: calc(var(--u) * 3); padding-top: calc(var(--u) * 3); border-top: calc(var(--u) * .28) solid color-mix(in srgb, var(--accent) 36%, transparent); }
+    .stat { display: flex; width: 50%; flex-direction: column; align-items: center; }
+    .stat + .stat { border-left: calc(var(--u) * .28) solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    .stat-row { display: flex; align-items: flex-end; justify-content: center; }
+    .stat-meta { display: flex; width: 92%; min-width: 0; margin-top: calc(var(--u) * 1.5); align-items: baseline; justify-content: center; gap: calc(var(--u) * .85); }
+    .stat-label { min-width: 0; overflow: hidden; color: color-mix(in srgb, var(--text) 76%, transparent); font-size: calc(var(--u) * 3.7); font-weight: 700; letter-spacing: calc(var(--u) * .8); line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-seven { --digit-w: calc(var(--u) * 6.8); --digit-h: calc(var(--u) * 10.8); --digit-gap: calc(var(--u) * .65); --seg: calc(var(--u) * .95); --tip: calc(var(--u) * .45); }
+    .stat-seven.is-compact { --digit-w: calc(var(--u) * 6.1); --digit-h: calc(var(--u) * 9.7); --digit-gap: calc(var(--u) * .55); --seg: calc(var(--u) * .85); --tip: calc(var(--u) * .4); }
+    .stat-seven.is-tight { --digit-w: calc(var(--u) * 4.8); --digit-h: calc(var(--u) * 7.7); --digit-gap: calc(var(--u) * .4); --seg: calc(var(--u) * .7); --tip: calc(var(--u) * .32); }
+    .stat-seven .decimal { width: calc(var(--u) * 1.15); height: calc(var(--u) * 1.15); margin: 0 calc(var(--u) * -.25) calc(var(--u) * .15) calc(var(--u) * -.35); box-shadow: 0 0 calc(var(--u) * .5) var(--text); }
+    .stat-separator { width: calc(var(--u) * .25); height: calc(var(--u) * 2.7); flex: 0 0 auto; background: color-mix(in srgb, var(--accent) 38%, transparent); }
+    .stat-unit { max-width: calc(var(--u) * 9); overflow: hidden; flex: 0 0 auto; color: var(--accent); font-size: calc(var(--u) * 2.9); font-weight: 700; letter-spacing: calc(var(--u) * .18); line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <div class="main-label" id="mainTitleText">COOLANT</div>
+    <section class="hero" aria-label="Primary sensor value">
+      <div class="seven" id="mainDigits"></div>
+      <div class="temp-unit" id="mainUnit">°C</div>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-row"><div class="seven stat-seven" id="bottomLeftDigits"></div></div>
+        <div class="stat-meta"><span class="stat-label" id="bottomLeftTitleText">FAN</span><span class="stat-separator"></span><span class="stat-unit" id="bottomLeftUnit">RPM</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-row"><div class="seven stat-seven" id="bottomRightDigits"></div></div>
+        <div class="stat-meta"><span class="stat-label" id="bottomRightTitleText">PUMP</span><span class="stat-separator"></span><span class="stat-unit" id="bottomRightUnit">RPM</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    var sensorApi = null;
+    var signalsConnected = false;
+    var refreshGeneration = 0;
+    var lastValues = { main: null, bottomLeft: null, bottomRight: null };
+    var lastUnits = { main: "°C", bottomLeft: "RPM", bottomRight: "RPM" };
+
+    icueEvents = { onICUEInitialized: onIcueInitialized, onDataUpdated: onIcueDataUpdated };
+    pluginSensorsdataproviderEvents = { onInitialized: onSensorsInitialized };
+
+    function property(name, fallback) {
+      if (Object.prototype.hasOwnProperty.call(window, name)) {
+        var value = window[name];
+        if (value !== undefined && value !== null && value !== "") return value;
+      }
+      try {
+        var result = Function("return typeof " + name + " !== 'undefined' ? " + name + " : undefined")();
+        if (result !== undefined && result !== null && result !== "") return result;
+      } catch (error) {}
+      return fallback;
+    }
+
+    function selectedSensors() {
+      return {
+        main: property("mainSensorId", ""),
+        bottomLeft: property("bottomLeftSensorId", ""),
+        bottomRight: property("bottomRightSensorId", "")
+      };
+    }
+
+    function applyAppearance() {
+      document.documentElement.style.setProperty("--text", property("textColor", "#a8ffb0"));
+      document.documentElement.style.setProperty("--accent", property("accentColor", "#65ff80"));
+      document.documentElement.style.setProperty("--background", property("backgroundColor", "#050b07"));
+      document.getElementById("mainTitleText").textContent = displayTitle("mainTitle", "COOLANT");
+      document.getElementById("bottomLeftTitleText").textContent = displayTitle("bottomLeftTitle", "FAN");
+      document.getElementById("bottomRightTitleText").textContent = displayTitle("bottomRightTitle", "PUMP");
+    }
+
+    function displayTitle(name, fallback) {
+      var value = String(property(name, fallback)).trim();
+      return value || fallback;
+    }
+
+    function onIcueInitialized() {
+      applyAppearance();
+      if (typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized) onSensorsInitialized();
+    }
+
+    function onIcueDataUpdated() {
+      applyAppearance();
+      if (sensorApi) refreshAll();
+    }
+
+    function onSensorsInitialized() {
+      if (!window.plugins || !window.plugins.Sensorsdataprovider) return;
+      if (!sensorApi) sensorApi = new SimpleSensorApiWrapper(window.plugins.Sensorsdataprovider);
+      connectSignals();
+      refreshAll();
+    }
+
+    function connectSignals() {
+      if (signalsConnected) return;
+      var plugin = window.plugins.Sensorsdataprovider;
+      plugin.sensorValueChanged.connect(onValueChanged);
+      plugin.sensorUnitsChanged.connect(onUnitsChanged);
+      plugin.sensorRemoved.connect(refreshAll);
+      plugin.sensorAdded.connect(refreshAll);
+      signalsConnected = true;
+    }
+
+    function onValueChanged(id, value) {
+      var ids = selectedSensors();
+      if (id === ids.main) { lastValues.main = value; renderMain(value, lastUnits.main); }
+      if (id === ids.bottomLeft) { lastValues.bottomLeft = value; renderSecondary("bottomLeftDigits", "bottomLeftUnit", value, lastUnits.bottomLeft); }
+      if (id === ids.bottomRight) { lastValues.bottomRight = value; renderSecondary("bottomRightDigits", "bottomRightUnit", value, lastUnits.bottomRight); }
+    }
+
+    function onUnitsChanged(id, units) {
+      var ids = selectedSensors();
+      if (id === ids.main) { lastUnits.main = normalizeUnit(units); renderMain(lastValues.main, lastUnits.main); }
+      if (id === ids.bottomLeft) { lastUnits.bottomLeft = normalizeUnit(units); renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, lastUnits.bottomLeft); }
+      if (id === ids.bottomRight) { lastUnits.bottomRight = normalizeUnit(units); renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, lastUnits.bottomRight); }
+    }
+
+    async function readSensor(id) {
+      if (!id) return { value: null, units: null };
+      try {
+        var result = await Promise.all([sensorApi.getSensorValue(id), sensorApi.getSensorUnits(id)]);
+        if (result[0] === "-1" && result[1] === "-1") return { value: null, units: null };
+        return { value: result[0], units: result[1] };
+      } catch (error) {
+        return { value: null, units: null };
+      }
+    }
+
+    async function refreshAll() {
+      if (!sensorApi) return;
+      var generation = ++refreshGeneration;
+      var ids = selectedSensors();
+      var readings = await Promise.all([readSensor(ids.main), readSensor(ids.bottomLeft), readSensor(ids.bottomRight)]);
+      if (generation !== refreshGeneration) return;
+
+      lastValues = { main: readings[0].value, bottomLeft: readings[1].value, bottomRight: readings[2].value };
+      lastUnits.main = normalizeUnit(readings[0].units);
+      lastUnits.bottomLeft = normalizeUnit(readings[1].units || "RPM");
+      lastUnits.bottomRight = normalizeUnit(readings[2].units || "RPM");
+      renderMain(lastValues.main, lastUnits.main);
+      renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, lastUnits.bottomLeft);
+      renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, lastUnits.bottomRight);
+    }
+
+
+    function normalizeUnit(units) {
+      if (!units || units === "-1") {
+        if (typeof iCUE !== "undefined" && typeof iCUE.defaultTemperatureUnit === "function") return iCUE.defaultTemperatureUnit();
+        return "°C";
+      }
+      return units === "C" || units === "F" ? "°" + units : units;
+    }
+
+    function renderMain(value, units) {
+      var number = parseFloat(value);
+      var display = Number.isFinite(number) ? (Math.abs(number) < 100 ? number.toFixed(1) : number.toFixed(0)) : "--.-";
+      renderSeven("mainDigits", display);
+      document.getElementById("mainUnit").textContent = normalizeUnit(units);
+    }
+
+    function renderSecondary(digitsId, unitId, value, units) {
+      var number = parseFloat(value);
+      var display = Number.isFinite(number) ? Math.max(0, Math.round(number)).toString() : "----";
+      renderSeven(digitsId, display);
+      document.getElementById(unitId).textContent = normalizeUnit(units);
+    }
+
+    function renderSeven(containerId, text) {
+      var patterns = { "0":"abcdef", "1":"bc", "2":"abdeg", "3":"abcdg", "4":"bcfg", "5":"acdfg", "6":"acdefg", "7":"abc", "8":"abcdefg", "9":"abcdfg", "-":"g" };
+      var container = document.getElementById(containerId);
+      var digitCount = String(text).replace(/\./g, "").length;
+      container.classList.toggle("is-compact", digitCount === 4);
+      container.classList.toggle("is-tight", digitCount >= 5);
+      container.textContent = "";
+      for (var i = 0; i < text.length; i += 1) {
+        var character = text[i];
+        if (character === ".") {
+          var decimal = document.createElement("span");
+          decimal.className = "decimal";
+          container.appendChild(decimal);
+          continue;
+        }
+        var digit = document.createElement("span");
+        digit.className = "digit";
+        var active = patterns[character] || "";
+        ["a","b","c","d","e","f","g"].forEach(function(name) {
+          var segment = document.createElement("span");
+          segment.className = "segment " + name + (active.indexOf(name) >= 0 ? " on" : "");
+          digit.appendChild(segment);
+        });
+        container.appendChild(digit);
+      }
+    }
+
+
+    applyAppearance();
+    renderMain(null, "°C");
+    renderSecondary("bottomLeftDigits", "bottomLeftUnit", null, "RPM");
+    renderSecondary("bottomRightDigits", "bottomRightUnit", null, "RPM");
+    if (typeof iCUE_initialized === "undefined") {
+      lastValues = { main: "34.5", bottomLeft: "1280", bottomRight: "2420" };
+      renderMain(lastValues.main, "°C");
+      renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, "RPM");
+      renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, "RPM");
+    } else {
+      if (iCUE_initialized) onIcueInitialized();
+      if (typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized) onSensorsInitialized();
+    }
+  </script>
+</body>
+</html>
