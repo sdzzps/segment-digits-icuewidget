@@ -18,13 +18,19 @@ class IcueWidgetApiWrapper {
 	request(method, ...args) {
 		return new Promise((resolve, reject) => {
 			const requestId = this.nextRequestId++;
-			method.call(this.plugin, requestId, ...args);
 			const timeoutId = setTimeout(() => {
 				if (!this.pendingRequests.has(requestId)) return;
 				this.pendingRequests.delete(requestId);
 				reject(new Error("Request timeout"));
 			}, this.timeoutMs);
 			this.pendingRequests.set(requestId, { resolve, reject, timeoutId });
+			try {
+				method.call(this.plugin, requestId, ...args);
+			} catch (error) {
+				clearTimeout(timeoutId);
+				this.pendingRequests.delete(requestId);
+				reject(error);
+			}
 		});
 	}
 }

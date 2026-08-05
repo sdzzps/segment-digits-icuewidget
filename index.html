@@ -161,7 +161,12 @@
   <script>
     var sensorApi = null;
     var signalsConnected = false;
+    var sensorInitializationComplete = false;
     var refreshGeneration = 0;
+    var refreshTimer = null;
+    var refreshInFlight = false;
+    var refreshPending = false;
+    var lastSelectedSensors = { main: null, bottomLeft: null, bottomRight: null };
     var lastValues = { main: null, bottomLeft: null, bottomRight: null };
     var lastUnits = { main: "°C", bottomLeft: "RPM", bottomRight: "RPM" };
 
@@ -188,6 +193,10 @@
       };
     }
 
+    function sameSensors(a, b) {
+      return a.main === b.main && a.bottomLeft === b.bottomLeft && a.bottomRight === b.bottomRight;
+    }
+
     function applyAppearance() {
       document.documentElement.style.setProperty("--text", property("textColor", "#a8ffb0"));
       document.documentElement.style.setProperty("--accent", property("accentColor", "#65ff80"));
@@ -209,14 +218,16 @@
 
     function onIcueDataUpdated() {
       applyAppearance();
-      if (sensorApi) refreshAll();
+      if (sensorApi && !sameSensors(selectedSensors(), lastSelectedSensors)) scheduleRefresh(0);
     }
 
     function onSensorsInitialized() {
       if (!window.plugins || !window.plugins.Sensorsdataprovider) return;
       if (!sensorApi) sensorApi = new SimpleSensorApiWrapper(window.plugins.Sensorsdataprovider);
       connectSignals();
-      refreshAll();
+      if (sensorInitializationComplete) return;
+      sensorInitializationComplete = true;
+      scheduleRefresh(0);
     }
 
     function connectSignals() {
@@ -224,9 +235,34 @@
       var plugin = window.plugins.Sensorsdataprovider;
       plugin.sensorValueChanged.connect(onValueChanged);
       plugin.sensorUnitsChanged.connect(onUnitsChanged);
-      plugin.sensorRemoved.connect(refreshAll);
-      plugin.sensorAdded.connect(refreshAll);
+      plugin.sensorRemoved.connect(onSensorTopologyChanged);
+      plugin.sensorAdded.connect(onSensorTopologyChanged);
       signalsConnected = true;
+    }
+
+    function onSensorTopologyChanged(id) {
+      var ids = selectedSensors();
+      if (!id || id === ids.main || id === ids.bottomLeft || id === ids.bottomRight) scheduleRefresh(300);
+    }
+
+    function scheduleRefresh(delay) {
+      if (!sensorApi) return;
+      refreshPending = true;
+      if (refreshTimer !== null) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(runScheduledRefresh, delay || 0);
+    }
+
+    async function runScheduledRefresh() {
+      refreshTimer = null;
+      if (refreshInFlight) return;
+      refreshPending = false;
+      refreshInFlight = true;
+      try {
+        await refreshAll();
+      } finally {
+        refreshInFlight = false;
+        if (refreshPending) scheduleRefresh(100);
+      }
     }
 
     function onValueChanged(id, value) {
@@ -258,8 +294,9 @@
       if (!sensorApi) return;
       var generation = ++refreshGeneration;
       var ids = selectedSensors();
+      lastSelectedSensors = ids;
       var readings = await Promise.all([readSensor(ids.main), readSensor(ids.bottomLeft), readSensor(ids.bottomRight)]);
-      if (generation !== refreshGeneration) return;
+      if (generation !== refreshGeneration || !sameSensors(ids, selectedSensors())) return;
 
       lastValues = { main: readings[0].value, bottomLeft: readings[1].value, bottomRight: readings[2].value };
       lastUnits.main = normalizeUnit(readings[0].units);
