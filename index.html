@@ -7,8 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
   <meta name="x-icue-widget-preview" content="preview.png" />
 
-  <meta name="x-icue-property" content="mainSensorId" data-label="tr('Main Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('temperature')" />
-  <meta name="x-icue-property" content="bottomLeftSensorId" data-label="tr('Bottom Left Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('fan')" />
+  <meta name="x-icue-property" content="mainSensorId" data-label="tr('Main Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('temperature', '')" />
+  <meta name="x-icue-property" content="bottomLeftSensorId" data-label="tr('Bottom Left Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('fan', '')" />
   <meta name="x-icue-property" content="bottomRightSensorId" data-label="tr('Bottom Right Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('pump', 'cpu-pump')" />
   <meta name="x-icue-property" content="mainTitle" data-label="tr('Main Title')" data-type="textfield" data-default="'COOLANT'" />
   <meta name="x-icue-property" content="bottomLeftTitle" data-label="tr('Bottom Left Title')" data-type="textfield" data-default="'FAN'" />
@@ -143,17 +143,17 @@
     <div class="main-label" id="mainTitleText">COOLANT</div>
     <section class="hero" aria-label="Primary sensor value">
       <div class="seven" id="mainDigits"></div>
-      <div class="temp-unit" id="mainUnit">°C</div>
+      <div class="temp-unit" id="mainUnit"></div>
     </section>
 
     <section class="stats">
       <div class="stat">
         <div class="stat-row"><div class="seven stat-seven" id="bottomLeftDigits"></div></div>
-        <div class="stat-meta"><span class="stat-label" id="bottomLeftTitleText">FAN</span><span class="stat-separator"></span><span class="stat-unit" id="bottomLeftUnit">RPM</span></div>
+        <div class="stat-meta"><span class="stat-label" id="bottomLeftTitleText">FAN</span><span class="stat-separator"></span><span class="stat-unit" id="bottomLeftUnit"></span></div>
       </div>
       <div class="stat">
         <div class="stat-row"><div class="seven stat-seven" id="bottomRightDigits"></div></div>
-        <div class="stat-meta"><span class="stat-label" id="bottomRightTitleText">PUMP</span><span class="stat-separator"></span><span class="stat-unit" id="bottomRightUnit">RPM</span></div>
+        <div class="stat-meta"><span class="stat-label" id="bottomRightTitleText">PUMP</span><span class="stat-separator"></span><span class="stat-unit" id="bottomRightUnit"></span></div>
       </div>
     </section>
   </main>
@@ -168,7 +168,7 @@
     var refreshPending = false;
     var lastSelectedSensors = { main: null, bottomLeft: null, bottomRight: null };
     var lastValues = { main: null, bottomLeft: null, bottomRight: null };
-    var lastUnits = { main: "°C", bottomLeft: "RPM", bottomRight: "RPM" };
+    var lastUnits = { main: "", bottomLeft: "", bottomRight: "" };
 
     icueEvents = { onICUEInitialized: onIcueInitialized, onDataUpdated: onIcueDataUpdated };
     pluginSensorsdataproviderEvents = { onInitialized: onSensorsInitialized };
@@ -300,8 +300,8 @@
 
       lastValues = { main: readings[0].value, bottomLeft: readings[1].value, bottomRight: readings[2].value };
       lastUnits.main = normalizeUnit(readings[0].units);
-      lastUnits.bottomLeft = normalizeUnit(readings[1].units || "RPM");
-      lastUnits.bottomRight = normalizeUnit(readings[2].units || "RPM");
+      lastUnits.bottomLeft = normalizeUnit(readings[1].units);
+      lastUnits.bottomRight = normalizeUnit(readings[2].units);
       renderMain(lastValues.main, lastUnits.main);
       renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, lastUnits.bottomLeft);
       renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, lastUnits.bottomRight);
@@ -309,10 +309,7 @@
 
 
     function normalizeUnit(units) {
-      if (!units || units === "-1") {
-        if (typeof iCUE !== "undefined" && typeof iCUE.defaultTemperatureUnit === "function") return iCUE.defaultTemperatureUnit();
-        return "°C";
-      }
+      if (typeof units !== "string" || !units || units === "-1") return "";
       return units === "C" || units === "F" ? "°" + units : units;
     }
 
@@ -359,9 +356,9 @@
 
 
     applyAppearance();
-    renderMain(null, "°C");
-    renderSecondary("bottomLeftDigits", "bottomLeftUnit", null, "RPM");
-    renderSecondary("bottomRightDigits", "bottomRightUnit", null, "RPM");
+    renderMain(null, "");
+    renderSecondary("bottomLeftDigits", "bottomLeftUnit", null, "");
+    renderSecondary("bottomRightDigits", "bottomRightUnit", null, "");
     if (typeof iCUE_initialized === "undefined") {
       lastValues = { main: "34.5", bottomLeft: "1280", bottomRight: "2420" };
       renderMain(lastValues.main, "°C");
