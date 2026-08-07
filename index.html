@@ -161,11 +161,15 @@
   <script>
     var sensorApi = null;
     var signalsConnected = false;
+    var icueInitializationComplete = false;
     var sensorInitializationComplete = false;
     var refreshGeneration = 0;
     var refreshTimer = null;
     var refreshInFlight = false;
     var refreshPending = false;
+    var BOOT_RETRY_MS = 100;
+    var BOOT_RETRY_MAX = 15;
+    var bootAttempts = 0;
     var lastSelectedSensors = { main: null, bottomLeft: null, bottomRight: null };
     var lastValues = { main: null, bottomLeft: null, bottomRight: null };
     var lastUnits = { main: "", bottomLeft: "", bottomRight: "" };
@@ -212,8 +216,11 @@
     }
 
     function onIcueInitialized() {
-      applyAppearance();
-      if (typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized) onSensorsInitialized();
+      if (!icueInitializationComplete) {
+        icueInitializationComplete = true;
+        applyAppearance();
+      }
+      if (typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized && window.plugins && window.plugins.Sensorsdataprovider) onSensorsInitialized();
     }
 
     function onIcueDataUpdated() {
@@ -222,6 +229,7 @@
     }
 
     function onSensorsInitialized() {
+      if (typeof iCUE_initialized === "undefined" || !iCUE_initialized) return;
       if (!window.plugins || !window.plugins.Sensorsdataprovider) return;
       if (!sensorApi) sensorApi = new SimpleSensorApiWrapper(window.plugins.Sensorsdataprovider);
       connectSignals();
@@ -354,20 +362,36 @@
       }
     }
 
+    function renderBrowserDemo() {
+      lastValues = { main: "34.5", bottomLeft: "1280", bottomRight: "2420" };
+      renderMain(lastValues.main, "°C");
+      renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, "RPM");
+      renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, "RPM");
+    }
+
+    function bootCheck() {
+      var icueReady = typeof iCUE_initialized !== "undefined" && iCUE_initialized;
+      var sensorsReady = typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized;
+      var sensorsPresent = !!(window.plugins && window.plugins.Sensorsdataprovider);
+
+      if (icueReady && sensorsReady && sensorsPresent) {
+        onIcueInitialized();
+        onSensorsInitialized();
+        return;
+      }
+      if (bootAttempts < BOOT_RETRY_MAX) {
+        bootAttempts += 1;
+        setTimeout(bootCheck, BOOT_RETRY_MS);
+        return;
+      }
+      renderBrowserDemo();
+    }
 
     applyAppearance();
     renderMain(null, "");
     renderSecondary("bottomLeftDigits", "bottomLeftUnit", null, "");
     renderSecondary("bottomRightDigits", "bottomRightUnit", null, "");
-    if (typeof iCUE_initialized === "undefined") {
-      lastValues = { main: "34.5", bottomLeft: "1280", bottomRight: "2420" };
-      renderMain(lastValues.main, "°C");
-      renderSecondary("bottomLeftDigits", "bottomLeftUnit", lastValues.bottomLeft, "RPM");
-      renderSecondary("bottomRightDigits", "bottomRightUnit", lastValues.bottomRight, "RPM");
-    } else {
-      if (iCUE_initialized) onIcueInitialized();
-      if (typeof pluginSensorsdataprovider_initialized !== "undefined" && pluginSensorsdataprovider_initialized) onSensorsInitialized();
-    }
+    bootCheck();
   </script>
 </body>
 </html>
