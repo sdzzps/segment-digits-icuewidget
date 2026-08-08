@@ -2,11 +2,6 @@
 
 Segment Digits is a customizable three-sensor display for Corsair iCUE LCD pump screens. It combines a seven-segment visual style with selectable hardware sensors, editable labels, responsive value sizing, sensor-aware units, and configurable colors—all designed around the circular 480 × 480 display area.
 
-Current release: **1.3.4**. It is designed and tested only for 480 × 480 circular Pump LCD screens.
-
-Release package: `segment-digits-v1.3.4.icuewidget`  
-SHA-256: `DFC0E2D667BA106A5544148C5AB2D8D05E61D7FFD49515EF74FFD315D032A625`
-
 <h1 align="center">
     <img src="assets/demo1.png" width="240">
 </h1>
@@ -38,10 +33,6 @@ SHA-256: `DFC0E2D667BA106A5544148C5AB2D8D05E61D7FFD49515EF74FFD315D032A625`
 
 ## Development
 
-The widget is self-contained and does not load scripts from the iCUE installation directory. Its sensor integration uses the wrapper files under `common/plugins/`.
-
-Startup uses a bounded 100 ms readiness check with at most 15 retries. This is initialization race protection, not a confirmed fix for iCUE performance issues. The retry checks only injected readiness flags and the Sensors plugin object; they do not query or enumerate sensors.
-
 Run the permanent lifecycle and request-budget regression tests with Node.js:
 
 ```powershell
@@ -55,7 +46,7 @@ pnpm dlx icuewidget-cli@0.4.47 validate .
 pnpm dlx icuewidget-cli@0.4.47 package .
 ```
 
-Build releases from a minimal staging directory containing only the seven runtime files so tests, documentation, assets, archives, and older packages cannot be embedded. Generated packages are intentionally ignored by Git and should be attached to a GitHub Release.
+The widget is self-contained and does not load scripts from the iCUE installation directory. Its sensor integration uses the wrapper files under `common/plugins/`.
 
 ## Known Issues
 
@@ -66,6 +57,7 @@ Build releases from a minimal staging directory containing only the seven runtim
 
 - [iCUE Widgets](https://docs.elgato.com/icue/widgets/)
 - [Sensors Data Provider](https://docs.elgato.com/icue/widgets/references/plugins/sensors-data-provider/)
+- [iCUE Widget Builder Skill](https://github.com/Corsair-Labs/icue-widget-builder/)
 
 ## License
 
